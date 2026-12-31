@@ -7,10 +7,9 @@
 
 ### Pre-requisite
 ```
-install Nodejs 14
+Node.js 14+ (on Node 22, pass NODE_OPTIONS=--openssl-legacy-provider for frontend build/dev)
 
-install MongoDB Community Edition
-
+install MongoDB Community Edition (or run via Docker: docker run -d --name open-0xbtc-mongo -p 27017:27017 mongo:7)
 ```
 
 ### Configuration
@@ -25,8 +24,8 @@ add a web3 provider url
 ### Development commands
 ```
 npm install
-npm run server-dev  (in terminal 1 for api service)
-npm run dev  (in terminal 2 for live-watched web server)
+npm run server  (in terminal 1 for api service)
+npm run dev     (in terminal 2 for live-watched web server)
 ```
 
 
@@ -53,6 +52,9 @@ npm run server
 
 
 ## Api Routes 
+
+**GET /api/ping**  
+Health check endpoint. Returns `{"success": true, "data": "pong"}`.
 
 **POST /api/mints/**  
 Returns data about recent 0xBTC mints.  Returns all mint data in time Descending order.  

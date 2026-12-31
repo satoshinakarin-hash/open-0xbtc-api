@@ -3,9 +3,8 @@ module.exports = {
     module: {
       rules: [
         {
-          // ...
+          test: /\.css$/i,
           use: [
-            // ...
             {
               loader: 'postcss-loader',
               options: {
@@ -21,12 +20,9 @@ module.exports = {
           ],
         },
         {
-   
-          test: /.(png|jpe?g|gif|webp|avif)$/i,
-      
+          test: /\.(png|jpe?g|gif|webp|avif)$/i,
           use: [{loader: 'file-loader'}]
-      
-         }
+        }
       ],
     }
   }

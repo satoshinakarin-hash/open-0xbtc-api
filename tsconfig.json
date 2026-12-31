@@ -22,9 +22,12 @@
       }
     },
     "include": [
-      "scripts/**/*.ts",
-      "src/**/*.ts",
-      "node_modules/lodash-es/**/*.js"
+      "server/**/*.ts"
+    ],
+    "exclude": [
+      "node_modules",
+      "dist",
+      "cloudflare"
     ]
   }
   

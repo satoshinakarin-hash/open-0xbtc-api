@@ -2,8 +2,10 @@
     "apps" : [
         {
           "name": "apiServer",
-          "script": "npm run server",
-          "watch": true,
+          "script": "npm",
+          "args": "run server",
+          "watch": false,
+          "ignore_watch": ["node_modules", "dist", ".git", "cloudflare", ".wrangler"],
           "env": { 
               "NODE_ENV": "development"
           },
