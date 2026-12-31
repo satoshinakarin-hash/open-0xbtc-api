@@ -1,6 +1,7 @@
 import { routeAgentRequest } from "agents";
 import { MintIndexerAgent } from "./agent";
 import { findERC20Mints } from "./db";
+import { checkMintSolution, parseEip918VerifyInput } from "./eip918";
 import type { Env, ERC20MintOutput } from "./types";
 import { DEFAULT_MAINNET_CONTRACT, parseMintQueryInput } from "./validation";
 
@@ -106,6 +107,18 @@ export default {
           200,
           { "X-Cache": "MISS" },
         );
+      }
+
+      if (
+        request.method === "POST" &&
+        (url.pathname === "/api/eip918/verify" || url.pathname === "/api/eip918/verify/")
+      ) {
+        const parsed = await parseEip918VerifyInput(request);
+        if (!parsed.ok) {
+          return jsonResponse({ success: false, error: parsed.error }, parsed.status);
+        }
+        const result = checkMintSolution(parsed.input);
+        return jsonResponse({ success: true, result });
       }
 
       return jsonResponse({ success: false, error: "Not found" }, 404);
