@@ -32,9 +32,13 @@ export default class APIController   {
     getMints: ControllerMethod =  async (req: any) => {
  
 
-        let inputParameters = req.fields
+        let inputParameters = req.fields || {}
 
         let {contractAddress } = inputParameters
+
+        if(contractAddress && !web3utils.isAddress(contractAddress)){
+            return {success:false, error: 'Invalid contractAddress'}
+        }
 
         let spacing = parseInt( inputParameters.spacing )
         let size = parseInt( inputParameters.size )
@@ -45,9 +49,6 @@ export default class APIController   {
        // await ApplicationManager.logNewRequest(appId,inputData.requestType,inputParameters,results, mongoInterface)
 
         return {success:true, input: inputParameters, output: results  }
-
-
-        return {success:true, data:'pong'}
    }
 
 
@@ -80,7 +81,7 @@ export default class APIController   {
     }
     
 
-    return await mongoInterface.getModel(ERC20MintDefinition).find({contractAddress: contractAddress, epochCount: {$in: epochArray} })
+    return await mongoInterface.getModel(ERC20MintDefinition).find({contractAddress: contractAddress, epochCount: {$in: epochArray} }).sort({epochCount: -1})
 }
     
 static async findLatestMintEpoch(mongoInterface:ExtensibleDB, contractAddress : string ){
