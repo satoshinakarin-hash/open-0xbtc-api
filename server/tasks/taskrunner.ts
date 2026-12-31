@@ -1,51 +1,31 @@
+import ExtensibleMongoDB from 'extensible-mongoose'
 
-
- 
 import DatabaseTasks from './database-tasks'
+import MintEstimateTasks from './mint-estimate-tasks'
+import ERC20DBExtension from '../dbextensions/ERC20DBExtensions'
+import AssetHelper from '../lib/asset-helper'
+import FileHelper from '../lib/file-helper'
 
-import MintEstimateTasks from './mint-estimate-tasks.js'
-
-import AssetHelper from '../lib/asset-helper.js'
-
-import FileHelper from '../lib/file-helper.js'
-  
-import Web3 from 'web3'
-
-let envmode = process.env.NODE_ENV ?  process.env.NODE_ENV : 'development'
-
+let envmode = process.env.NODE_ENV ? process.env.NODE_ENV : 'development'
 
 let serverConfigFile = FileHelper.readJSONFile('./server/serverconfig.json')
 let serverConfig = serverConfigFile[envmode]
 
-//let assetConfig = FileHelper.readJSONFile('./server/assetconfig.json')
- 
+async function start(){
+    console.log('server config: ', serverConfig)
 
-  async function start(){
+    let mongoInterface = new ExtensibleMongoDB()
+    await mongoInterface.init('open_0xbtc_api_'.concat(envmode))
 
-    console.log('server config: ',serverConfig)
+    const erc20DBExtension = new ERC20DBExtension(mongoInterface)
+    erc20DBExtension.bindModelsToDatabase()
 
+    let contractAddress = AssetHelper.getMineableTokenAddressFromChainId(serverConfig.chainId)
 
-    let mongoInterface = new MongoInterface(  ) 
-    await mongoInterface.init( 'open_0xbtc_api_'.concat(envmode) )
+    await DatabaseTasks.deleteDifficultyAndHashrateData(mongoInterface, contractAddress)
 
-
-    let vibegraphInterface = new MongoInterface(  ) 
-    await vibegraphInterface.init( 'vibegraph_'.concat(envmode) )
-
-    let web3 = new Web3( serverConfig.web3provider  )
-
-    console.log('web3 ready with provider ',serverConfig.web3provider )
-
-    let contractAddress = AssetHelper.getMineableTokenAddressFromChainId( serverConfig.chainId ) 
-
-
-    await DatabaseTasks.deleteDifficultyAndHashrateData(vibegraphInterface, contractAddress)
-
-    await MintEstimateTasks.estimateDifficultyForAllMints(vibegraphInterface, contractAddress)
-    await MintEstimateTasks.estimateHashrateForAllMints(vibegraphInterface, contractAddress)
-
-
+    await MintEstimateTasks.estimateDifficultyForAllMints(mongoInterface, contractAddress, 0)
+    await MintEstimateTasks.estimateHashrateForAllMints(mongoInterface, contractAddress, 2)
 }
 
- 
- start()
+start()
