@@ -1,0 +1,45 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "open-0xbtc-api-worker",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-31",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    }
+  },
+  "vars": {
+    "DEFAULT_CONTRACT_ADDRESS": "0xB6eD7644C69416d67B522e20bC294A9a9B405B31"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "open-0xbtc-api",
+      "database_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "MINT_CACHE",
+      "id": "00000000000000000000000000000000"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "MintIndexerAgent",
+        "class_name": "MintIndexerAgent"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["MintIndexerAgent"]
+    }
+  ]
+}
