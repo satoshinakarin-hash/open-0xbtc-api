@@ -7,6 +7,7 @@ API-only Cloudflare Worker port of [open-0xbtc-api](../README.md), living alongs
 - **HTTP Worker** (`src/index.ts`)
   - `GET /api/ping` → `{ success: true, data: "pong" }`
   - `POST /api/mints` → JSON, `multipart/form-data`, or `application/x-www-form-urlencoded`; strict Ethereum address validation; `size <= 500`; results sorted by `epochCount DESC`
+  - `POST /api/eip918/verify` → read-only EIP-918 `getMintDigest` / `checkMintSolution` verifier (`keccak256(challengeNumber, minerAddress, nonce) <= miningTarget`)
   - `/agents/*` → Cloudflare Agents SDK routing (`MintIndexerAgent`)
 - **D1 (`DB`)** (`schema.sql`, `src/db.ts`)
   - Stores `erc20_mints`, `erc20_difficulty_eras`, `erc20_balances`, `erc20_transfers`, and `erc20_approvals`
