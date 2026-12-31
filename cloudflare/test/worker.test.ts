@@ -14,6 +14,7 @@ import {
   normalizeAddress,
   parseMintQueryInput,
 } from "../src/validation";
+import { checkMintSolution, computeMintDigest } from "../src/eip918";
 
 vi.mock("agents", () => ({
   Agent: class {},
@@ -317,5 +318,82 @@ describe("Worker HTTP routes", () => {
 
     const res = await worker.fetch(new Request("https://example.com/unknown"), env, ctx);
     expect(res.status).toBe(404);
+  });
+
+  it("verifies valid and invalid EIP-918 solutions via POST /api/eip918/verify", async () => {
+    const kv = createMockKV();
+    const env = {
+      DB: createMockD1(sampleRows),
+      MINT_CACHE: kv,
+      DEFAULT_CONTRACT_ADDRESS: DEFAULT_MAINNET_CONTRACT,
+    } as unknown as Env;
+
+    const challenge = "0x" + "ab".repeat(32);
+    const miner = "0x530d92dfb5caa11347f26ee741910dee6eed3208";
+    const digest = computeMintDigest(challenge, miner, 42n);
+    const digestBigInt = BigInt(digest);
+
+    // Valid: target equals digest, expectedDigest matches
+    const okCtx = createCtx();
+    const okRes = await worker.fetch(
+      new Request("https://example.com/api/eip918/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          challengeNumber: challenge,
+          minerAddress: miner,
+          nonce: "42",
+          miningTarget: digestBigInt.toString(10),
+          expectedDigest: digest,
+        }),
+      }),
+      env,
+      okCtx.ctx,
+    );
+    expect(okRes.status).toBe(200);
+    const okJson = (await okRes.json()) as {
+      success: boolean;
+      result: { valid: boolean; digest: string; meetsTarget: boolean; digestMatches: boolean };
+    };
+    expect(okJson.success).toBe(true);
+    expect(okJson.result.valid).toBe(true);
+    expect(okJson.result.digest).toBe(digest);
+    expect(okJson.result.meetsTarget).toBe(true);
+    expect(okJson.result.digestMatches).toBe(true);
+
+    // Invalid: target is strictly below digest
+    const failTarget = checkMintSolution({
+      challengeNumber: challenge,
+      minerAddress: miner,
+      nonce: 42n,
+      miningTarget: digestBigInt - 1n,
+      expectedDigest: digest,
+    });
+    expect(failTarget.valid).toBe(false);
+    expect(failTarget.meetsTarget).toBe(false);
+
+    // Invalid: mismatched expectedDigest
+    const failDigest = checkMintSolution({
+      challengeNumber: challenge,
+      minerAddress: miner,
+      nonce: 42n,
+      miningTarget: (1n << 256n) - 1n,
+      expectedDigest: "0x" + "00".repeat(32),
+    });
+    expect(failDigest.valid).toBe(false);
+    expect(failDigest.digestMatches).toBe(false);
+
+    // Invalid input -> 400
+    const badCtx = createCtx();
+    const badRes = await worker.fetch(
+      new Request("https://example.com/api/eip918/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ challengeNumber: "0x1234", minerAddress: miner, nonce: "1", miningTarget: "1" }),
+      }),
+      env,
+      badCtx.ctx,
+    );
+    expect(badRes.status).toBe(400);
   });
 });
